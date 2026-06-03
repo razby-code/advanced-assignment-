@@ -1,0 +1,77 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    actioncable (7.1.0)
+    actionmailbox (7.1.0)
+    actionmailer (7.1.0)
+    actionpack (7.1.0)
+    actiontext (7.1.0)
+    actionview (7.1.0)
+    activejob (7.1.0)
+    activemodel (7.1.0)
+    activerecord (7.1.0)
+    activestorage (7.1.0)
+    activesupport (7.1.0)
+    bootsnap (1.16.0)
+    builder (3.2.4)
+    concurrent-ruby (1.2.0)
+    crass (1.0.6)
+    date (3.3.0)
+    debug (1.8.0)
+    erubi (1.12.0)
+    globalid (1.2.0)
+    i18n (1.14.0)
+    io-console (0.6.0)
+    irb (1.9.0)
+    loofah (2.21.0)
+    mail (2.8.0)
+    marcel (1.0.0)
+    method_source (1.0.0)
+    mini_mime (1.1.5)
+    minitest (5.20.0)
+    msgpack (1.7.0)
+    mutex_m (0.2.0)
+    net-imap (0.4.0)
+    net-pop (0.1.0)
+    net-protocol (0.2.0)
+    net-smtp (0.4.0)
+    nio4r (2.6.0)
+    nokogiri (1.15.0)
+    puma (6.4.0)
+    racc (1.7.0)
+    rack (3.0.0)
+    rack-session (2.0.0)
+    rack-test (2.1.0)
+    rails (7.1.0)
+    rails-dom-testing (2.2.0)
+    rails-html-sanitizer (1.6.0)
+    railties (7.1.0)
+    rake (13.1.0)
+    rdoc (6.6.0)
+    reline (0.4.0)
+    sqlite3 (1.6.0)
+    stringio (3.1.0)
+    thor (1.3.0)
+    timeout (0.4.0)
+    tzinfo (2.0.0)
+      concurrent-ruby (~> 1.0)
+    websocket-driver (0.7.6)
+    websocket-extensions (0.1.5)
+    zeitwerk (2.6.0)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  bootsnap
+  debug
+  puma (~> 6.0)
+  rails (~> 7.1.0)
+  sqlite3 (~> 1.4)
+  tzinfo-data
+
+RUBY VERSION
+   ruby 3.2.0
+
+BUNDLED WITH
+   2.4.0

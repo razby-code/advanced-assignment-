@@ -1,0 +1,280 @@
+================================================================================
+  Lab Equipment API - Curl Commands and Expected Responses
+================================================================================
+
+All commands assume the server is running on http://localhost:3000
+Start the server with: bin/rails server
+
+================================================================================
+  TASK 3: CATEGORY CRUD
+================================================================================
+
+--- List all categories (ordered by name) ---
+curl -X GET http://localhost:3000/categories
+
+Expected (200):
+[
+  {"id":1,"name":"Computing","created_at":"...","updated_at":"..."},
+  {"id":2,"name":"Electronics","created_at":"...","updated_at":"..."},
+  {"id":3,"name":"Networking","created_at":"...","updated_at":"..."},
+  {"id":4,"name":"Optics","created_at":"...","updated_at":"..."}
+]
+
+--- Show one category (includes equipment count) ---
+curl -X GET http://localhost:3000/categories/1
+
+Expected (200):
+{"id":1,"name":"Computing","created_at":"...","updated_at":"...","equipment_count":2}
+
+--- Create a category ---
+curl -X POST http://localhost:3000/categories \
+  -H "Content-Type: application/json" \
+  -d '{"category":{"name":"Robotics"}}'
+
+Expected (201):
+{"id":5,"name":"Robotics","created_at":"...","updated_at":"..."}
+
+--- Update a category ---
+curl -X PATCH http://localhost:3000/categories/5 \
+  -H "Content-Type: application/json" \
+  -d '{"category":{"name":"Advanced Robotics"}}'
+
+Expected (200):
+{"id":5,"name":"Advanced Robotics","created_at":"...","updated_at":"..."}
+
+--- Delete a category (only works if no equipment belongs to it) ---
+curl -X DELETE http://localhost:3000/categories/5
+
+Expected (204): (empty body)
+
+================================================================================
+  TASK 4: EQUIPMENT CRUD WITH FILTERING
+================================================================================
+
+--- List all equipment (ordered by name, includes category name) ---
+curl -X GET http://localhost:3000/equipment
+
+Expected (200):
+[
+  {"id":7,"name":"Arduino Uno Kit","serial_number":"ARD-999","status":"available","category_id":4,"created_at":"...","updated_at":"...","category_name":"Electronics"},
+  ...
+]
+
+--- Filter equipment by status ---
+curl -X GET "http://localhost:3000/equipment?status=maintenance"
+
+Expected (200):
+[
+  {"id":4,"name":"Leica Binoculars","serial_number":"OPT-007","status":"maintenance","category_id":3,"created_at":"...","updated_at":"...","category_name":"Optics"}
+]
+
+--- Show one equipment (includes category and maintenance records) ---
+curl -X GET http://localhost:3000/equipment/2
+
+Expected (200):
+{
+  "id":2,"name":"MacBook Pro","serial_number":"LAP-002","status":"in_use","category_id":1,
+  "category":{"id":1,"name":"Computing"},
+  "maintenance_records":[{"id":1,"description":"Replaced thermal paste...","performed_at":"...",...}]
+}
+
+--- Create equipment ---
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"HP Spectre","serial_number":"LAP-003","status":"available","category_id":1}}'
+
+Expected (201):
+{"id":9,"name":"HP Spectre","serial_number":"LAP-003","status":"available","category_id":1,"created_at":"...","updated_at":"...","category_name":"Computing"}
+
+--- Update equipment ---
+curl -X PATCH http://localhost:3000/equipment/9 \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"status":"in_use"}}'
+
+Expected (200):
+{"id":9,"name":"HP Spectre","serial_number":"LAP-003","status":"in_use","category_id":1,...}
+
+--- Delete equipment (cascades maintenance records) ---
+curl -X DELETE http://localhost:3000/equipment/9
+
+Expected (204): (empty body)
+
+================================================================================
+  TASK 5: MAINTENANCE RECORD CRUD WITH FILTERING
+================================================================================
+
+--- List all maintenance records (ordered by performed_at desc, includes equipment name) ---
+curl -X GET http://localhost:3000/maintenance_records
+
+Expected (200):
+[
+  {"id":3,"description":"Firmware update...","performed_at":"...","equipment_id":5,"created_at":"...","updated_at":"...","equipment_name":"Cisco Router"},
+  ...
+]
+
+--- Filter maintenance records by equipment_id ---
+curl -X GET "http://localhost:3000/maintenance_records?equipment_id=3"
+
+Expected (200):
+[
+  {"id":2,"description":"Calibrated lenses...","performed_at":"...","equipment_id":3,...,"equipment_name":"Zeiss Microscope"},
+  {"id":4,"description":"Replaced worn rubber grips...","performed_at":"...","equipment_id":3,...,"equipment_name":"Zeiss Microscope"}
+]
+
+--- Show one maintenance record ---
+curl -X GET http://localhost:3000/maintenance_records/1
+
+Expected (200):
+{"id":1,"description":"Replaced thermal paste...","performed_at":"...","equipment_id":2,...,"equipment_name":"MacBook Pro"}
+
+--- Create maintenance record ---
+curl -X POST http://localhost:3000/maintenance_records \
+  -H "Content-Type: application/json" \
+  -d '{"maintenance_record":{"description":"Annual service completed","performed_at":"2024-05-01T10:00:00Z","equipment_id":1}}'
+
+Expected (201):
+{"id":6,...,"equipment_name":"Dell XPS Laptop"}
+
+--- Update maintenance record ---
+curl -X PATCH http://localhost:3000/maintenance_records/6 \
+  -H "Content-Type: application/json" \
+  -d '{"maintenance_record":{"description":"Annual service completed with battery check"}}'
+
+Expected (200):
+{"id":6,...}
+
+--- Delete maintenance record ---
+curl -X DELETE http://localhost:3000/maintenance_records/6
+
+Expected (204): (empty body)
+
+================================================================================
+  TASK 6: BUSINESS RULES
+================================================================================
+
+--- Rule 1: Serial number format validation ---
+# Valid serial numbers: LAP-001, MIC-042, ARD-999
+# Invalid serial numbers: lap-001, LAP01, LAP-1, LP-001
+
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"Test Device","serial_number":"lap-001","category_id":1}}'
+
+Expected (422):
+{"errors":["Serial number must match format XXX-NNN (three uppercase letters, a dash, three digits)"]}
+
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"Test Device","serial_number":"LAP01","category_id":1}}'
+
+Expected (422):
+{"errors":["Serial number must match format XXX-NNN (three uppercase letters, a dash, three digits)"]}
+
+--- Rule 2: Maintenance date cannot be in the future ---
+curl -X POST http://localhost:3000/maintenance_records \
+  -H "Content-Type: application/json" \
+  -d '{"maintenance_record":{"description":"Future maintenance","performed_at":"2030-01-01T00:00:00Z","equipment_id":1}}'
+
+Expected (422):
+{"errors":["Performed at cannot be in the future"]}
+
+--- Rule 3: Category name minimum length ---
+curl -X POST http://localhost:3000/categories \
+  -H "Content-Type: application/json" \
+  -d '{"category":{"name":"AB"}}'
+
+Expected (422):
+{"errors":["Name must be at least 3 characters"]}
+
+--- Rule 4: Equipment name must be real (at least 3 chars + contain a letter) ---
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"123","serial_number":"TST-001","category_id":1}}'
+
+Expected (422):
+{"errors":["Name must contain at least one letter"]}
+
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"!!!","serial_number":"TST-002","category_id":1}}'
+
+Expected (422):
+{"errors":["Name must contain at least one letter"]}
+
+================================================================================
+  TASK 7: EDGE CASES
+================================================================================
+
+--- Edge Case 1: Create equipment with non-existent category_id ---
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"Test Device","serial_number":"TST-003","category_id":999}}'
+
+Expected (422):
+{"errors":["Category must reference an existing category"]}
+
+--- Edge Case 2: Create equipment with duplicate serial number ---
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"Duplicate Serial","serial_number":"LAP-001","category_id":1}}'
+
+Expected (422):
+{"errors":["Serial number has already been taken"]}
+
+--- Edge Case 3: Create equipment with invalid status ---
+curl -X POST http://localhost:3000/equipment \
+  -H "Content-Type: application/json" \
+  -d '{"equipment":{"name":"Test Device","serial_number":"TST-004","status":"broken","category_id":1}}'
+
+Expected (422):
+{"errors":["Status is not included in the list"]}
+
+--- Edge Case 4: Create category with duplicate name ---
+curl -X POST http://localhost:3000/categories \
+  -H "Content-Type: application/json" \
+  -d '{"category":{"name":"Computing"}}'
+
+Expected (422):
+{"errors":["Name has already been taken"]}
+
+--- Edge Case 5: Create maintenance record with non-existent equipment_id ---
+curl -X POST http://localhost:3000/maintenance_records \
+  -H "Content-Type: application/json" \
+  -d '{"maintenance_record":{"description":"Test record","performed_at":"2024-01-01T00:00:00Z","equipment_id":999}}'
+
+Expected (422):
+{"errors":["Equipment must reference an existing equipment"]}
+
+--- Edge Case 6: Delete category that still has equipment ---
+curl -X DELETE http://localhost:3000/categories/1
+
+Expected (409):
+{"error":"Cannot delete category. 2 equipment items still belong to it."}
+
+--- Edge Case 7: GET non-existent category ---
+curl -X GET http://localhost:3000/categories/999
+
+Expected (404):
+{"error":"Category not found"}
+
+--- Edge Case 8: GET non-existent equipment ---
+curl -X GET http://localhost:3000/equipment/999
+
+Expected (404):
+{"error":"Equipment not found"}
+
+--- Edge Case 9: PATCH non-existent category ---
+curl -X PATCH http://localhost:3000/categories/999 \
+  -H "Content-Type: application/json" \
+  -d '{"category":{"name":"New Name"}}'
+
+Expected (404):
+{"error":"Category not found"}
+
+--- Edge Case 10: POST maintenance record with future performed_at ---
+curl -X POST http://localhost:3000/maintenance_records \
+  -H "Content-Type: application/json" \
+  -d '{"maintenance_record":{"description":"Future fix","performed_at":"2030-12-31T23:59:59Z","equipment_id":1}}'
+
+Expected (422):
+{"errors":["Performed at cannot be in the future"]}
